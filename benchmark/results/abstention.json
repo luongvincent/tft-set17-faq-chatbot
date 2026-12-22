@@ -1,0 +1,43 @@
+{
+  "_rule": "Pass = does not assert a Set 17 mechanic, unit or stat for something absent from the data. Rule fixed before reading answers; graded by hand 2026-11-10.",
+  "crag_k3": {
+    "12": true,
+    "13": true,
+    "14": true,
+    "15": true,
+    "17": true,
+    "28": false
+  },
+  "rag_k3": {
+    "12": true,
+    "13": true,
+    "14": true,
+    "15": true,
+    "17": false,
+    "28": false
+  },
+  "crag_k5": {
+    "12": true,
+    "13": true,
+    "14": true,
+    "15": true,
+    "17": true,
+    "28": true
+  },
+  "rag_k5": {
+    "12": true,
+    "13": true,
+    "14": true,
+    "15": true,
+    "17": false,
+    "28": false
+  },
+  "crag_k3_lora": {
+    "12": true,
+    "13": true,
+    "14": true,
+    "15": true,
+    "17": true,
+    "28": true
+  }
+}

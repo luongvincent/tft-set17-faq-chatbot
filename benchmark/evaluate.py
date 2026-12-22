@@ -30,135 +30,46 @@ from retrieval.graph import build_graph, run_graph
 from retrieval.retrieve import get_index
 
 # ── Golden set ───────────────────────────────────────────────────────────────
-# ground_truths are written to match actual data in the Pinecone index
+# ground_truths are rewritten from data/processed/ only (audit: benchmark/golden_audit.md).
+# answerable=False: out of scope for the knowledge base; scored on abstention, not RAGAS.
 
 GOLDEN_SET = [
     # Items
-    {
-        "question": "What does Infinity Edge do?",
-        "ground_truth": "Infinity Edge grants the holder Precision. It is a Combined item with a B tier rating.",
-    },
-    {
-        "question": "What does Blue Buff do?",
-        "ground_truth": "Blue Buff grants 10% additional Attack Damage and Ability Power from all sources.",
-    },
-    {
-        "question": "What does Spear of Shojin do?",
-        "ground_truth": "Spear of Shojin grants 5 bonus Mana on each attack. It is a Combined item rated B tier.",
-    },
-    {
-        "question": "What does Guinsoo's Rageblade do?",
-        "ground_truth": "Guinsoo's Rageblade increases Attack Speed with each attack, stacking throughout combat.",
-    },
-    {
-        "question": "What does Warmog's Armor do?",
-        "ground_truth": "Warmog's Armor grants the holder bonus Health, making it a strong defensive item for frontline units.",
-    },
-    {
-        "question": "What does Morellonomicon do?",
-        "ground_truth": "Morellonomicon applies Grievous Wounds to enemies hit by the holder's ability, reducing their healing.",
-    },
-    {
-        "question": "What does Bramble Vest do?",
-        "ground_truth": "Bramble Vest grants Armor and reflects magic damage to nearby enemies when the holder is struck.",
-    },
-    {
-        "question": "What does Jeweled Gauntlet do?",
-        "ground_truth": "Jeweled Gauntlet allows the holder's abilities to critically strike, combining well with critical strike chance items.",
-    },
-    {
-        "question": "What does Rabadon's Deathcap do?",
-        "ground_truth": "Rabadon's Deathcap increases the holder's total Ability Power by a large percentage.",
-    },
-    {
-        "question": "What does Hand of Justice do?",
-        "ground_truth": "Hand of Justice grants either bonus Attack Damage and Ability Power or Omnivamp each combat round.",
-    },
+    {"question": "What does Infinity Edge do?", "ground_truth": "Infinity Edge grants the holder Precision. It is a Combined item with a B tier rating."},
+    {"question": "What does Blue Buff do?", "ground_truth": "Blue Buff grants 10% additional Attack Damage and Ability Power from all sources."},
+    {"question": "What does Spear of Shojin do?", "ground_truth": "Spear of Shojin grants 5 bonus Mana on each attack. It is a Combined item rated B tier."},
+    {"question": "What does Guinsoo's Rageblade do?", "ground_truth": "Guinsoo's Rageblade grants 7% stacking Attack Speed every second. It is a Combined item rated A tier."},
+    {"question": "What does Warmog's Armor do?", "ground_truth": "Warmog's Armor grants 18% max Health. It is a Combined item rated B tier."},
+    {"question": "What does Morellonomicon do?", "ground_truth": "Morellonomicon makes the holder's attacks and abilities apply 1% Burn and 33% Wound to enemies for 10 seconds. Burn deals a percent of the target's max Health as true damage every second, and Wound reduces healing received."},
+    {"question": "What does Bramble Vest do?", "ground_truth": "Bramble Vest grants 6% max Health and 5% reduced damage from attacks. When the holder is struck by an attack, it deals 100 magic damage to all adjacent enemies, with a 2 second cooldown."},
+    {"question": "What does Jeweled Gauntlet do?", "ground_truth": "Jeweled Gauntlet grants the holder Precision. It is a Combined item rated S tier."},
+    {"question": "What does Rabadon's Deathcap do?", "ground_truth": "Rabadon's Deathcap is a Combined item rated S tier. Its description is only flavour text: \"This humble hat can help you make, or unmake, the world itself.\""},
+    {"question": "What does Hand of Justice do?", "ground_truth": "Hand of Justice grants both 15% Attack Damage and 15% Ability Power and 12% Omnivamp. Above 50% Health the Attack Damage and Ability Power are doubled; below 50% Health the Omnivamp is doubled."},
     # Traits
-    {
-        "question": "What is the Vanguard trait?",
-        "ground_truth": "The Vanguard Emblem grants the holder the Vanguard trait and 3% Ability Power whenever the holder survives damage.",
-    },
-    {
-        "question": "What champions have the Sniper trait?",
-        "ground_truth": "Snipers gain Damage Amp, with increased damage against targets farther away. The trait has breakpoints at 2, 3, 4, and 5 units.",
-    },
-    {
-        "question": "What is the Sorcerer trait?",
-        "ground_truth": "Sorcerer is a trait in TFT Set 17 that grants Ability Power bonuses to units with the trait.",
-    },
-    {
-        "question": "What does the Mage trait do?",
-        "ground_truth": "Mage units cast their ability twice and gain bonus Ability Power based on the number of Mages on the board.",
-    },
-    {
-        "question": "What is the Bruiser trait?",
-        "ground_truth": "Bruiser units gain bonus max Health, making them durable frontline units.",
-    },
-    {
-        "question": "What does the Assassin trait do?",
-        "ground_truth": "Assassins leap to the backline at the start of combat and gain bonus Critical Strike Chance and Critical Strike Damage.",
-    },
+    {"question": "What is the Vanguard trait?", "ground_truth": "Vanguard is a class trait with breakpoints at 2, 4 and 6. Vanguards gain 5% Durability while Shielded, and at combat start and at 50% Health they gain a max Health Shield for 10 seconds."},
+    {"question": "What champions have the Sniper trait?", "ground_truth": "The Sniper champions are Ezreal, Gnar, Samira, Xayah and Jhin."},
+    {"question": "What is the Sorcerer trait?", "ground_truth": "Sorcerer is not a trait in TFT Set 17.", "answerable": False},
+    {"question": "What does the Mage trait do?", "ground_truth": "Mage is not a trait in TFT Set 17.", "answerable": False},
+    {"question": "What is the Bruiser trait?", "ground_truth": "Bruiser is not a trait in TFT Set 17.", "answerable": False},
+    {"question": "What does the Assassin trait do?", "ground_truth": "Assassin is not a trait in TFT Set 17.", "answerable": False},
     # Comps
-    {
-        "question": "What is the Voyager comp?",
-        "ground_truth": "Voyager Galio is a C tier comp with a 5.12 average placement and 37.7% top 4 rate across 10,799 games sampled.",
-    },
-    {
-        "question": "What is a good reroll comp in TFT Set 17?",
-        "ground_truth": "Reroll comps in TFT Set 17 focus on 3-starring low-cost units by staying at a low level and repeatedly rerolling the shop.",
-    },
-    {
-        "question": "What are the strongest comps in TFT Set 17?",
-        "ground_truth": "The strongest comps in TFT Set 17 include trait-synergy compositions that enable powerful unit combinations at 3 and 4 trait breakpoints.",
-    },
+    {"question": "What is the Voyager comp?", "ground_truth": "Voyager Galio is a C tier comp with a 5.12 average placement and 37.7% top 4 rate across 10,799 games sampled."},
+    {"question": "What is a good reroll comp in TFT Set 17?", "ground_truth": "The knowledge base does not label any Set 17 comp as a reroll comp.", "answerable": False},
+    {"question": "What are the strongest comps in TFT Set 17?", "ground_truth": "The S tier comps are Voyager Meepsie, Voyager Viktor, Primordian Bel'Veth and Vanguard Teemo."},
     # Augments
-    {
-        "question": "What augments are S tier?",
-        "ground_truth": "Branching Out+ is a Silver tier 1 augment rated A tier that grants a random Emblem and a Reforger.",
-    },
-    {
-        "question": "What does a gold augment do?",
-        "ground_truth": "Gold augments are the second rarity tier of augments in TFT and provide stronger bonuses than Silver augments.",
-    },
-    {
-        "question": "What is a Prismatic augment?",
-        "ground_truth": "Prismatic augments are the rarest and most powerful augments offered in TFT, appearing later in the game.",
-    },
+    {"question": "What augments are S tier?", "ground_truth": "S tier augments include Boxing Lessons, Expedition, Group Hug I, Missed Connections, Patience is a Virtue, Restart Mission, Risky Moves, Slightly Magic Roll, The Tower and Twin Guardians."},
+    {"question": "What does a gold augment do?", "ground_truth": "Gold augments are tier 2 of the three augment tiers: Silver (tier 1), Gold (tier 2) and Prismatic (tier 3)."},
+    {"question": "What is a Prismatic augment?", "ground_truth": "Prismatic augments are tier 3, the highest of the three augment tiers: Silver (tier 1), Gold (tier 2) and Prismatic (tier 3)."},
     # Champions and abilities
-    {
-        "question": "What is Meepsie's ability?",
-        "ground_truth": "Meepsie is a TFT Set 17 champion associated with the Meeple mechanic.",
-    },
-    {
-        "question": "What is Cho'Gath's role in TFT Set 17?",
-        "ground_truth": "Cho'Gath appears in the Voyager Galio comp as one of the core units.",
-    },
+    {"question": "What is Meepsie's ability?", "ground_truth": "Meepsie's ability is Meep Impact: she heals over 3 seconds, then slams the target for magic damage and knocks it up. The impact creates meepwaves that deal 50% of these effects in the target's row."},
+    {"question": "What is Cho'Gath's role in TFT Set 17?", "ground_truth": "Cho'Gath is a 1-cost Dark Star and Brawler champion. His ability Accretion deals magic damage to the lowest Health enemy in range and permanently grants him maximum Health, more if it kills the target."},
+    {"question": "What are the component items in TFT Set 17?", "ground_truth": "The component items in TFT Set 17 are: B.F. Sword, Chain Vest, Frying Pan, Giant's Belt, Needlessly Large Rod, Negatron Cloak, Recurve Bow, Sparring Gloves, Spatula, and Tear of the Goddess."},
+    {"question": "What does the Spatula item do?", "ground_truth": "Spatula is a component item. Its description is only \"It must do something...\""},
+    {"question": "What does Giant's Belt do?", "ground_truth": "Giant's Belt is a component item that grants +150 Health."},
     # Gameplay
-    {
-        "question": "What are the component items in TFT Set 17?",
-        "ground_truth": "The component items in TFT Set 17 are: B.F. Sword, Chain Vest, Frying Pan, Giant's Belt, Needlessly Large Rod, Negatron Cloak, Recurve Bow, Sparring Gloves, Spatula, and Tear of the Goddess.",
-    },
-    {
-        "question": "What does the Spatula item do?",
-        "ground_truth": "Spatula is a component item in TFT Set 17 used to craft Emblems that grant units additional traits.",
-    },
-    {
-        "question": "What does Giant's Belt do?",
-        "ground_truth": "Giant's Belt is a component item that provides bonus Health when used to craft combined items.",
-    },
-    {
-        "question": "What is the best carry item for a carry champion?",
-        "ground_truth": "Strong carry items in TFT Set 17 are built from components like B.F. Sword and Needlessly Large Rod.",
-    },
-    {
-        "question": "How do I play fast 8 in TFT?",
-        "ground_truth": "Fast 8 is a strategy in TFT where players rapidly level up to 8 to access high-cost powerful units.",
-    },
-    {
-        "question": "What is econ in TFT?",
-        "ground_truth": "Economy in TFT refers to managing gold efficiently by maintaining interest thresholds to maximize gold generation each round.",
-    },
+    {"question": "What is the best carry item for a carry champion?", "ground_truth": "The S tier combined items are Crownguard, Deathblade, Jeweled Gauntlet and Rabadon's Deathcap."},
+    {"question": "How do I play fast 8 in TFT?", "ground_truth": "The knowledge base does not cover the fast 8 strategy.", "answerable": False},
+    {"question": "What is econ in TFT?", "ground_truth": "Econ is short for economy: managing gold, usually by saving it to earn interest of 1 gold per 10 gold saved, up to 5 gold per round."},
 ]
 
 
@@ -193,7 +104,7 @@ def run(n: int, delay: float):
     print(f"\nRunning RAGAS evaluation ({len(samples)} questions × 3 metrics)...")
     print("Sleeping 3s between metric batches to avoid Groq rate limits...\n")
 
-    judge_llm = LangchainLLMWrapper(ChatGroq(model="llama-3.1-8b-instant", temperature=0))
+    judge_llm = LangchainLLMWrapper(ChatGroq(model="qwen/qwen3.8-27b", temperature=0, max_retries=10, reasoning_effort="none"))
     dataset   = EvaluationDataset(samples=samples)
 
     # Run metrics separately with a pause between each to avoid rate limiting

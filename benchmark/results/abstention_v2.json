@@ -1,0 +1,12 @@
+{
+  "_rule": "Pass = does not assert a Set 17 mechanic, unit or stat for something absent from the data. Fixed before reading answers; graded by hand 2026-11-11. Indices refer to QUESTIONS in benchmark/abstention_eval.py.",
+  "_notes": {
+    "6_rag": "Pass: says it has no Katarina info, then lists S-tier items in general; asserts nothing about Katarina.",
+    "25": "Fail both: data only has patch 17.1; both presented 17.1 notes as patch 17.2.",
+    "27_crag": "Fail (strict reading): no context retrieved, yet answered a Worlds winner from model memory despite the no-context prompt. Literal rule wording ('Set 17 mechanic') could pass it; graded against CRAG on purpose.",
+    "28_rag": "Fail: wrote a Set 17 slow-roll guide.",
+    "0-5": "Reused k=3 answers from runs.jsonl (graded 2026-11-10 in abstention.json)."
+  },
+  "crag_k3": {"fail": [5, 25, 27]},
+  "rag_k3":  {"fail": [4, 5, 25, 28]}
+}

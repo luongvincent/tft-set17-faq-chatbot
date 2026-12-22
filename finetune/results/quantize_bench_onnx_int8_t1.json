@@ -1,0 +1,19 @@
+{
+ "variant": "onnx_int8",
+ "threads": 1,
+ "rss_after_load_mb": 554.1484375,
+ "bs1": {
+  "p50_ms_per_call": 898.575299885124,
+  "p95_ms_per_call": 3789.365524868481,
+  "p50_ms_per_pair": 898.575299885124,
+  "calls": 240
+ },
+ "bs3": {
+  "p50_ms_per_call": 3925.283299991861,
+  "p95_ms_per_call": 13509.277565008959,
+  "p50_ms_per_pair": 1308.4277666639537,
+  "calls": 240
+ },
+ "peak_mb": 887.64453125,
+ "torch_imported": false
+}

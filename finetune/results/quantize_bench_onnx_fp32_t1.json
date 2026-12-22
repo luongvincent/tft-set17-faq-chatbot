@@ -1,0 +1,19 @@
+{
+ "variant": "onnx_fp32",
+ "threads": 1,
+ "rss_after_load_mb": 1807.81640625,
+ "bs1": {
+  "p50_ms_per_call": 1263.7635500868782,
+  "p95_ms_per_call": 4687.396845046895,
+  "p50_ms_per_pair": 1263.7635500868782,
+  "calls": 240
+ },
+ "bs3": {
+  "p50_ms_per_call": 4858.305350062437,
+  "p95_ms_per_call": 16353.425219887864,
+  "p50_ms_per_pair": 1619.4351166874792,
+  "calls": 240
+ },
+ "peak_mb": 2163.21484375,
+ "torch_imported": false
+}

@@ -1,0 +1,17 @@
+{
+ "merge_check_max_abs_logit_diff": 9.059906005859375e-06,
+ "onnx_vs_torch_val": {
+  "bs1": {
+   "max_abs_logit_diff": 3.552436828613281e-05,
+   "max_abs_prob_diff": 9.00812557391717e-06,
+   "pred_match": 220,
+   "n": 220
+  },
+  "bs3": {
+   "max_abs_logit_diff": 3.552436828613281e-05,
+   "max_abs_prob_diff": 9.00812557391717e-06,
+   "pred_match": 220,
+   "n": 220
+  }
+ }
+}

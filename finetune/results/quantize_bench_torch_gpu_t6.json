@@ -1,0 +1,20 @@
+{
+ "variant": "torch_gpu",
+ "threads": 6,
+ "rss_after_load_mb": 2218.13671875,
+ "bs1": {
+  "p50_ms_per_call": 93.30619999673218,
+  "p95_ms_per_call": 131.73165505286303,
+  "p50_ms_per_pair": 93.30619999673218,
+  "calls": 240
+ },
+ "bs3": {
+  "p50_ms_per_call": 137.8339499933645,
+  "p95_ms_per_call": 310.789314971771,
+  "p50_ms_per_pair": 45.94464999778817,
+  "calls": 240
+ },
+ "peak_mb": 3217.58203125,
+ "cuda_max_allocated_mb": 2651.708984375,
+ "torch_imported": true
+}

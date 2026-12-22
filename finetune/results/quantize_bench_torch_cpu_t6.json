@@ -1,0 +1,19 @@
+{
+ "variant": "torch_cpu",
+ "threads": 6,
+ "rss_after_load_mb": 3181.2109375,
+ "bs1": {
+  "p50_ms_per_call": 672.5838499842212,
+  "p95_ms_per_call": 1784.3659099424258,
+  "p50_ms_per_pair": 672.5838499842212,
+  "calls": 240
+ },
+ "bs3": {
+  "p50_ms_per_call": 1902.0335499662906,
+  "p95_ms_per_call": 7340.894899819976,
+  "p50_ms_per_pair": 634.0111833220968,
+  "calls": 240
+ },
+ "peak_mb": 3579.4609375,
+ "torch_imported": true
+}

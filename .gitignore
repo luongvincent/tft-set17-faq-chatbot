@@ -32,3 +32,24 @@ desktop.ini
 .streamlit/secrets.toml
 
 .vercelignore
+# Exported ONNX models (GBs; regenerate with finetune/quantize.py)
+finetune/onnx/
+
+# LoRA weights (about 40 MB each; regenerate with finetune/train.py). The app does not load them.
+finetune/adapter/
+finetune/adapter_v1/
+
+# Non-final results: run logs, a dry run and scores against the old (pre-audit) references.
+# Final results stay tracked: report.md, retrieval_metrics.*, abstention*.json, runs/scores.jsonl,
+# and finetune/results/* (every file there backs a number in finetune/README.md).
+benchmark/results/*.log
+benchmark/results/report_dryrun_old_refs.md
+benchmark/results/scores_old_refs.jsonl
+finetune/*.log
+finetune/data/label.log
+
+# Personal resume notes
+RESUME.md
+
+# Stray local folder (old venv + a tech-stack PDF)
+tft-faq-bot/

@@ -12,7 +12,7 @@ from langchain_core.messages import SystemMessage, HumanMessage
 load_dotenv()
 
 PINECONE_INDEX = "tft-set-17-faq-chatbot"
-CHAT_MODEL = "llama-3.3-70b-versatile"
+CHAT_MODEL = "openai/gpt-oss-120b"  # llama-3.3-70b-versatile was retired by Groq
 N_RESULTS = 3
 SCORE_THRESHOLD = 0.3
 
@@ -43,7 +43,7 @@ If you cannot answer confidently using only Set 17 knowledge, say:
 "I don't have enough Set 17 data to answer that reliably. Try asking about a specific item, champion, or trait." """
 
 _embed_model = TextEmbedding("sentence-transformers/all-MiniLM-L6-v2")
-_llm = ChatGroq(model=CHAT_MODEL, temperature=0)
+_llm = ChatGroq(model=CHAT_MODEL, temperature=0, max_retries=10)
 
 
 def _embed(text: str) -> list[float]:
@@ -63,13 +63,13 @@ def retrieve(index, query: str, n: int = N_RESULTS) -> tuple[list[str], float]:
     return docs, best_score
 
 
-def answer_with_context(query: str, index=None, llm=None) -> tuple[str, list[str]]:
+def answer_with_context(query: str, index=None, llm=None, n: int = N_RESULTS) -> tuple[str, list[str]]:
     """Returns (answer, retrieved_chunks) — used by the RAGAS evaluator."""
     if index is None:
         index = get_index()
 
     model = llm or _llm
-    chunks, best_score = retrieve(index, query)
+    chunks, best_score = retrieve(index, query, n)
     context_is_useful = best_score > SCORE_THRESHOLD
 
     if context_is_useful:

@@ -18,13 +18,21 @@ from langgraph.graph import END, StateGraph
 from retrieval.retrieve import (
     SYSTEM_PROMPT_NO_CONTEXT,
     SYSTEM_PROMPT_WITH_CONTEXT,
+    N_RESULTS,
     retrieve,
 )
 
 MAX_RETRIES = 1
 
-_gen_llm   = ChatGroq(model="llama-3.3-70b-versatile", temperature=0)
-_grade_llm = ChatGroq(model="llama-3.1-8b-instant",    temperature=0)
+# Llama 3.3 70B / 3.1 8B were retired by Groq; gpt-oss 120B generates, 20B judges.
+_gen_llm   = ChatGroq(model="openai/gpt-oss-120b", temperature=0, max_retries=10)
+_grade_llm = ChatGroq(model="openai/gpt-oss-20b",  temperature=0, max_retries=10, reasoning_effort="low")
+
+
+def _verdict(text: str) -> str:
+    """'Yes.' / ' NO' / '' -> 'yes' | 'no' | '' (exact-match checks broke on punctuation)."""
+    word = text.strip().lower().lstrip("'\"*").split()
+    return word[0].strip(".,!'\"*") if word else ""
 
 
 # ── State ─────────────────────────────────────────────────────────────────────
@@ -40,26 +48,27 @@ class GraphState(TypedDict):
 
 # ── Graph factory ─────────────────────────────────────────────────────────────
 
-def build_graph(index):
+def grade_doc_llm(question: str, doc: str) -> bool:
+    """Per-chunk relevance call (gpt-oss-20b). Swappable via build_graph(grade_doc=...)."""
+    result = _grade_llm.invoke([
+        SystemMessage(content=(
+            "You are grading whether a TFT (Teamfight Tactics) document is relevant "
+            "to a question. Reply with exactly 'yes' or 'no' and nothing else."
+        )),
+        HumanMessage(content=f"Question: {question}\n\nDocument:\n{doc}"),
+    ])
+    return _verdict(result.content) == "yes"
+
+
+def build_graph(index, top_k: int = N_RESULTS, grade_doc=grade_doc_llm):
     """Build and compile the CRAG graph, closing over the Pinecone index."""
 
     def retrieve_node(state: GraphState) -> dict:
-        docs, _ = retrieve(index, state["question"])
+        docs, _ = retrieve(index, state["question"], top_k)
         return {"documents": docs, "relevant_documents": []}
 
     def grade_documents_node(state: GraphState) -> dict:
-        relevant = []
-        for doc in state["documents"]:
-            result = _grade_llm.invoke([
-                SystemMessage(content=(
-                    "You are grading whether a TFT (Teamfight Tactics) document is relevant "
-                    "to a question. Reply with exactly 'yes' or 'no' and nothing else."
-                )),
-                HumanMessage(content=f"Question: {state['question']}\n\nDocument:\n{doc}"),
-            ])
-            if result.content.strip().lower().startswith("y"):
-                relevant.append(doc)
-        return {"relevant_documents": relevant}
+        return {"relevant_documents": [d for d in state["documents"] if grade_doc(state["question"], d)]}
 
     def rewrite_query_node(state: GraphState) -> dict:
         result = _grade_llm.invoke([
@@ -104,7 +113,7 @@ def build_graph(index):
             )),
             HumanMessage(content=f"Context:\n{context}\n\nAnswer:\n{state['answer']}"),
         ])
-        return {"hallucination": result.content.strip().lower()}
+        return {"hallucination": _verdict(result.content)}
 
     # ── Routing ───────────────────────────────────────────────────────────────
 

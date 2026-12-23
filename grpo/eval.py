@@ -7,7 +7,8 @@ Score models on the held-out comps. Run from chatbot/ after grpo/train.py has pr
 Greedy decoding. Metrics: accuracy (picked the item with the best placement), accuracy on "hard" prompts (where the comp's
 best item differs from the global ranking, so only comp-specific reasoning can win), invalid-answer rate. 95% CIs are a
 bootstrap over comps, not prompts, because prompts from one comp are strongly correlated. Predictions are cached in
-data/raw/grpo/preds_<name>.json.
+data/raw/grpo/preds_<name>.json. Each model's metrics, eval config and predictions are logged as an MLflow run in the
+same experiment as training (pass --no-mlflow to skip).
 """
 
 import argparse
@@ -21,6 +22,7 @@ from rewards import parse  # noqa: E402
 
 DATA = os.path.join("data", "raw", "grpo")
 MODEL = "Qwen/Qwen3-0.6B"
+ADAPTERS = ("base", "sft", "grpo", "grpo_sft")
 
 
 def bootstrap(rows, stat, n=2000, seed=0):
@@ -80,11 +82,40 @@ def scored(rows, outs):
     return res
 
 
-def line(name, res):
+def stats(res):
     a, lo, hi = bootstrap(res, acc)
     h, hlo, hhi = bootstrap([r for r in res if r["hard"]], acc)
-    inv = acc(res, "invalid")
-    print(f"{name:<16} acc {a:.3f} [{lo:.3f}, {hi:.3f}]   hard acc {h:.3f} [{hlo:.3f}, {hhi:.3f}]   invalid {inv:.1%}")
+    return {"accuracy": a, "accuracy_ci_lo": lo, "accuracy_ci_hi": hi,
+            "hard_accuracy": h, "hard_accuracy_ci_lo": hlo, "hard_accuracy_ci_hi": hhi, "invalid_rate": acc(res, "invalid")}
+
+
+def line(name, s):
+    print(f"{name:<16} acc {s['accuracy']:.3f} [{s['accuracy_ci_lo']:.3f}, {s['accuracy_ci_hi']:.3f}]   "
+          f"hard acc {s['hard_accuracy']:.3f} [{s['hard_accuracy_ci_lo']:.3f}, {s['hard_accuracy_ci_hi']:.3f}]   "
+          f"invalid {s['invalid_rate']:.1%}")
+
+
+def log_mlflow(all_stats, diffs, rows):
+    """One MLflow run per model in the same experiment as grpo/train.py, so each result keeps its eval config,
+    metrics and raw predictions next to the training runs."""
+    import mlflow
+    from train import MLFLOW_EXPERIMENT, mlflow_experiment
+    mlflow_experiment()
+    params = {"model": MODEL, "test_prompts": len(rows), "test_comps": len({r["comp"] for r in rows}),
+              "hard_prompts": sum(r["hard"] for r in rows), "decoding": "greedy", "max_new_tokens": 96,
+              "ci": "95% bootstrap over comps, 2000 resamples"}
+    for name, s in all_stats.items():
+        with mlflow.start_run(run_name=f"eval:{name}"):
+            mlflow.set_tags({"stage": "eval", "model_name": name,
+                             "adapter_dir": os.path.join(DATA, "runs", name) if name in ADAPTERS[1:] else "none"})
+            mlflow.log_params(params)
+            mlflow.log_metrics(s)
+            mlflow.log_metrics({f"minus_{o.replace(' ', '_')}{k}": v for (g, o), d in diffs.items() if g == name
+                                for k, v in zip(("", "_ci_lo", "_ci_hi"), d)})
+            preds = os.path.join(DATA, f"preds_{name}.json")
+            if os.path.exists(preds):
+                mlflow.log_artifact(preds)
+    print(f"\nlogged {len(all_stats)} eval runs to MLflow ({MLFLOW_EXPERIMENT})")
 
 
 def selftest():
@@ -102,6 +133,7 @@ def selftest():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--no-mlflow", action="store_true", help="print results only")
     args = ap.parse_args()
     if args.selftest:
         return selftest()
@@ -112,15 +144,19 @@ def main():
         "random": [{"comp": r["comp"], "hard": r["hard"], "ok": 1 / 3, "invalid": 0} for r in rows],
         "global ranking": [{"comp": r["comp"], "hard": r["hard"], "ok": not r["hard"], "invalid": 0} for r in rows],
     }
-    for name in ("base", "sft", "grpo", "grpo_sft"):
+    for name in ADAPTERS:
         if name == "base" or os.path.isdir(os.path.join(DATA, "runs", name)):
             results[name] = scored(rows, generate(name, rows))
-    for name, res in results.items():
-        line(name, res)
+    all_stats = {name: stats(res) for name, res in results.items()}
+    for name, s in all_stats.items():
+        line(name, s)
+    diffs = {}
     for g in [k for k in ("grpo", "grpo_sft") if k in results]:
         for other in [k for k in ("global ranking", "sft", "base") if k in results]:
-            d, lo, hi = paired(results[g], results[other])
+            d, lo, hi = diffs[g, other] = paired(results[g], results[other])
             print(f"{g} minus {other:<14} {d:+.3f} [{lo:+.3f}, {hi:+.3f}]  {'(CI excludes 0)' if lo > 0 or hi < 0 else '(CI includes 0)'}")
+    if not args.no_mlflow:
+        log_mlflow(all_stats, diffs, rows)
 
 
 if __name__ == "__main__":
